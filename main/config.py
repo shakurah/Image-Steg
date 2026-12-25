@@ -2,8 +2,8 @@ import os
 
 
 class Development:
-    DEBUG = True
-    SECRET_KEY = "changeme"
+    DEBUG = os.getenv("FLASK_DEBUG") == "1"
+    SECRET_KEY = os.getenv("SECRET_KEY")
     MAIL_SERVER = 'smtp.gmail.com'
     MAIL_PORT = 587
     MAIL_USERNAME = os.getenv('MAIL_USERNAME')
