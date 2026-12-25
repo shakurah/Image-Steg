@@ -1,4 +1,5 @@
 import os
+import uuid
 from main import app
 from flask import request, flash, redirect, render_template
 
@@ -14,6 +15,17 @@ def check_image_path():
         os.makedirs(directory, exist_ok=True)
 
 check_image_path()
+
+ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg"}
+
+def save_upload(upload):
+    """Save under a random name; the user's filename is never used in the path."""
+    ext = os.path.splitext(upload.filename or "")[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        return None
+    path = os.path.join(ENCODE_INPUT_DIR, f"{uuid.uuid4().hex}{ext}")
+    upload.save(path)
+    return path
 
 @app.route("/", methods=["GET", "POST"])
 def home():
@@ -33,8 +45,9 @@ def encode():
     data = request.form
 
     f = request.files.get('file')
-    img_path = f'main/static/image/temp/encode/{f.filename}'
-    f.save(img_path)
+    img_path = save_upload(f) if f else None
+    if not img_path:
+        return {"status": "Please upload a PNG or JPG image"}, 400
     client_id = data.get("client_id")
     payload_message  = data.get("message")
     payload_file = request.files.get('message_file')
@@ -46,7 +59,10 @@ def encode():
         return {"status": "Success"}, 201
     if payload_file:
         from service.tasks import encode_image_on_image
-        payload_file_path = f'main/static/image/temp/encode/{payload_file.filename}'
-        payload_file.save(payload_file_path)
+        payload_file_path = save_upload(payload_file)
+        if not payload_file_path:
+            return {"status": "Hidden file must be a PNG or JPG image"}, 400
         encode_image_on_image.delay(img_path, payload_file_path, client_id)
         return {"status": "Sucess"}, 201
+
+    return {"status": "Nothing to hide"}, 400

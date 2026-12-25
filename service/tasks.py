@@ -16,6 +16,14 @@ except Exception as e:
     print("TEST EMIT FAILED:", repr(e))
 
 
+def encoded_url(img_path):
+    """Relative URL of the encoded PNG, so it works on any host."""
+    stem = os.path.splitext(os.path.basename(img_path))[0]
+    path = os.path.join(ENCODE_OUTPUT_DIR, f"encoded-{stem}.png")
+    static_path = os.path.relpath(os.path.abspath(path), app.static_folder)
+    return url_for("static", filename=static_path.replace(os.sep, "/"))
+
+
 @worker.task
 def encode_text_on_image(img_path, text, client_id):
     with app.app_context(), app.test_request_context():
@@ -26,16 +34,14 @@ def encode_text_on_image(img_path, text, client_id):
         ):
             socketio.emit("encode:progress", {"progress": prog}, to=client_id)
 
-        filename = os.path.basename(img_path)[: img_path.find(".")]
-
-        encoded_image_url = url_for("static", filename=filename, _external=True)
+        encoded_image_url = encoded_url(img_path)
 
         socketio.emit("encode:complete", {"data": encoded_image_url}, to=client_id)
 
 
 @worker.task
 def encode_image_on_image(img_path, img, client_id):
-    with app.app_context(), app.test_request_context(base_url="http://localhost:5050/"):
+    with app.app_context(), app.test_request_context():
         base_img = ImageParser(img_path)
 
         ext = os.path.splitext(img)[-1].lower()
@@ -48,11 +54,7 @@ def encode_image_on_image(img_path, img, client_id):
         ):
             socketio.emit("encode:progress", {"progress": prog}, to=client_id)
 
-        name_no_ext = os.path.splitext(os.path.basename(img_path))[0]
-        encoded_filename = f"encoded-{name_no_ext}.png"
-        static_relative_dir = os.path.relpath(os.path.abspath(ENCODE_OUTPUT_DIR), app.static_folder)
-        static_relative_path = os.path.join(static_relative_dir, encoded_filename).replace(os.sep, "/")
-        encoded_image_url = url_for("static", filename=static_relative_path, _external=True)
+        encoded_image_url = encoded_url(img_path)
         
         socketio.emit("encode:complete", {"data": encoded_image_url}, to=client_id)
 

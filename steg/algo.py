@@ -122,7 +122,7 @@ class ImageParser:
     def __get_lsb(self, value, n=2):
         mask = (2 ** n) - 1
 
-        return value & mask
+        return int(value) & mask
         
 
 
@@ -196,7 +196,7 @@ class ImageParser:
         for i in range(self.height):
             for j in range(self.width):
                 for k, channel in enumerate(img_copy[i][j]):
-                    if (prev_index + 2) < data_len:
+                    if (prev_index + 2) <= data_len:
                         sbit = int(binary_data[prev_index : 2 + prev_index], base=2)
                         prev_index += 2
                     elif bitstream is not None:
@@ -497,9 +497,10 @@ class ImageParser:
                         prev_index += 8
             # print(data[0][:5])
             im = Image.fromarray(_image)
-            im.save(f"{secrets.token_hex(16)}.{self.encoding_type.lower()}")
+            filename = f"{secrets.token_hex(16)}.{self.encoding_type.lower()}"
+            im.save(filename)
             im.show()
-            return f"Image file saved at {secrets.token_hex(16)}.{self.encoding_type.lower()}"
+            return f"Image file saved at {filename}"
 
         elif self.encoding_type in [Format.MP3.value, Format.WAV.value]:
             audio_frames = np.zeros(len(data) // 32)
